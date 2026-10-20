@@ -118,7 +118,7 @@ export class Transport<
             if (part.codeExecutionResult?.outcome) loggers.message.info(part.codeExecutionResult.outcome);
             if (part.codeExecutionResult?.output) loggers.message.info(part.codeExecutionResult.output);
         }
-        wfctx.cost?.(this.billing.charge(response.usageMetadata));
+        await wfctx.cost?.(this.billing.charge(response.usageMetadata));
 
         return this.messageCodec.decodeOutputMessage(response.candidates[0].content);
     }

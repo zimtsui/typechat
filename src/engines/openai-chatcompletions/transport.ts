@@ -193,7 +193,7 @@ export class Transport<
 
         if (choice.message.tool_calls) loggers.message.info(choice.message.tool_calls);
         loggers.message.info(completion.usage);
-        wfctx.cost?.(cost);
+        await wfctx.cost?.(cost);
 
         return this.messageCodec.decodeOutputMessage(choice.message);
     }

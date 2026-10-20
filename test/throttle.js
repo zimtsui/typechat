@@ -10,11 +10,13 @@ test('Throttle bypasses locking when rpm is unlimited', async () => {
 
     await throttle.requests({
         busy: {
-            acquireRead: async () => {
+            acquireReadRaii: async () => {
                 acquireReadCalls++;
-            },
-            releaseRead: () => {
-                releaseReadCalls++;
+                return {
+                    [Symbol.dispose]: () => {
+                        releaseReadCalls++;
+                    },
+                };
             },
         },
     });
@@ -30,11 +32,13 @@ test('Throttle acquires and releases busy lock when rpm is finite', async () => 
 
     await throttle.requests({
         busy: {
-            acquireRead: async () => {
+            acquireReadRaii: async () => {
                 acquireReadCalls++;
-            },
-            releaseRead: () => {
-                releaseReadCalls++;
+                return {
+                    [Symbol.dispose]: () => {
+                        releaseReadCalls++;
+                    },
+                };
             },
         },
     });
@@ -43,14 +47,14 @@ test('Throttle acquires and releases busy lock when rpm is finite', async () => 
     assert.strictEqual(releaseReadCalls, 1);
 });
 
-test('Throttle throw rejects current waiters', async () => {
+test('Throttle abort rejects current waiters', async () => {
     const throttle = new Throttle(1000);
     await throttle.requests({});
 
     const failure = new Error('throttle failed');
     const request = throttle.requests({});
     await Promise.resolve();
-    throttle.throw(failure);
+    throttle.abort(failure);
 
     let error;
     try {

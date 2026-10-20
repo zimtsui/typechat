@@ -112,7 +112,7 @@ export class Transport<
         if (response.usage) {} else throw new Error();
 
         this.logAiMessage(response.output);
-        wfctx.cost?.(this.billing.charge(response.usage));
+        await wfctx.cost?.(this.billing.charge(response.usage));
         loggers.message.info(response.usage);
 
         return this.messageCodec.decodeOutputMessage(response);

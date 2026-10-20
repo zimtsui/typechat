@@ -144,7 +144,7 @@ export class Transport<
         if (response.stop_reason === 'end_turn' || response.stop_reason === 'tool_use') {} else
             throw new Engine.Exceptions.InferenceError('Abnormal stop reason', { cause: response });
         loggers.message.info(response.usage);
-        wfctx.cost?.(this.billing.charge(response.usage));
+        await wfctx.cost?.(this.billing.charge(response.usage));
 
         return this.messageCodec.decodeOutputMessage(response.content);
     }
