@@ -14,12 +14,12 @@ export class Billing {
 
         if (usageMetadata.promptTokenCount) {} else throw new Error('Prompt token count missing.', { cause: usageMetadata });
         const candidatesTokenCount = usageMetadata.candidatesTokenCount ?? 0;
-        const cacheHitTokenCount = usageMetadata.cachedContentTokenCount ?? 0;
-        const cacheMissTokenCount = usageMetadata.promptTokenCount - cacheHitTokenCount;
+        const cacheReadTokenCount = usageMetadata.cachedContentTokenCount ?? 0;
+        const cacheMissTokenCount = usageMetadata.promptTokenCount - cacheReadTokenCount;
         const thinkingTokenCount = usageMetadata.thoughtsTokenCount ?? 0;
         const cost =
             this.pricing.inputPrice * cacheMissTokenCount / 1e6 +
-            this.pricing.cachePrice * cacheHitTokenCount / 1e6 +
+            this.pricing.cacheReadPrice * cacheReadTokenCount / 1e6 +
             this.pricing.outputPrice * candidatesTokenCount / 1e6 +
             this.pricing.outputPrice * thinkingTokenCount / 1e6;
         return cost;

@@ -13,6 +13,7 @@ import { GoogleEngine } from '../../build/engines/google.js';
 const providers = [
     {
         name: 'OpenAI Chat Completions',
+        expectedCost: 2.375,
         apiType: 'openai-chatcompletions',
         Engine: OpenAIChatCompletionsEngine.Instance,
         prepare(transport) {
@@ -39,9 +40,9 @@ const providers = [
                                 choices: [],
                                 usage: {
                                     prompt_tokens: 1000000,
-                                    prompt_tokens_details: { cached_tokens: 500000 },
-                                    completion_tokens: 250000,
-                                    total_tokens: 1250000,
+                                    prompt_tokens_details: { cached_tokens: 250000, cache_write_tokens: 250000 },
+                                    completion_tokens: 125000,
+                                    total_tokens: 1125000,
                                 },
                             };
                         },
@@ -52,6 +53,7 @@ const providers = [
     },
     {
         name: 'OpenAI Responses',
+        expectedCost: 2.375,
         apiType: 'openai-responses',
         Engine: OpenAIResponsesEngine.Instance,
         prepare(transport) {
@@ -72,10 +74,10 @@ const providers = [
                                 }],
                                 usage: {
                                     input_tokens: 1000000,
-                                    input_tokens_details: { cached_tokens: 500000 },
-                                    output_tokens: 250000,
+                                    input_tokens_details: { cached_tokens: 250000, cache_write_tokens: 250000 },
+                                    output_tokens: 125000,
                                     output_tokens_details: { reasoning_tokens: 0 },
-                                    total_tokens: 1250000,
+                                    total_tokens: 1125000,
                                 },
                             },
                         };
@@ -86,6 +88,7 @@ const providers = [
     },
     {
         name: 'Anthropic',
+        expectedCost: 2.375,
         apiType: 'anthropic',
         Engine: AnthropicEngine.Instance,
         prepare(transport) {
@@ -103,10 +106,10 @@ const providers = [
                                 stop_reason: null,
                                 stop_sequence: null,
                                 usage: {
-                                    input_tokens: 1000000,
+                                    input_tokens: 500000,
                                     output_tokens: 0,
-                                    cache_read_input_tokens: 500000,
-                                    cache_creation_input_tokens: 0,
+                                    cache_read_input_tokens: 250000,
+                                    cache_creation_input_tokens: 250000,
                                 },
                             },
                         };
@@ -124,7 +127,7 @@ const providers = [
                         yield {
                             type: 'message_delta',
                             delta: { stop_reason: 'end_turn', stop_sequence: null },
-                            usage: { output_tokens: 250000 },
+                            usage: { output_tokens: 125000 },
                         };
                         yield { type: 'message_stop' };
                     },
@@ -134,6 +137,7 @@ const providers = [
     },
     {
         name: 'Google',
+        expectedCost: 2.25,
         apiType: 'google',
         Engine: GoogleEngine.Instance,
         prepare(transport, t) {
@@ -167,9 +171,10 @@ function makeTransport(provider, t) {
             apiType: provider.apiType,
             baseUrl: 'https://example.invalid',
             model: 'test-model',
-            inputPrice: 1,
-            cachePrice: 0.5,
-            outputPrice: 2,
+            inputPrice: 2,
+            cacheReadPrice: 0.5,
+            cacheWritePrice: 3,
+            outputPrice: 4,
         },
         endpointSecret: { apiKey: 'test-key' },
         functionDeclarationMap: {},
@@ -207,13 +212,13 @@ for (const provider of providers) {
         await new Promise(setImmediate);
         assert.strictEqual(settled, false);
         assert.strictEqual(decode.mock.callCount(), 0);
-        assert.deepStrictEqual(receivedCosts, [1.25]);
+        assert.deepStrictEqual(receivedCosts, [provider.expectedCost]);
 
         cost.resolve();
         const response = await request;
         assert.strictEqual(response.joinText(), 'done');
         assert.strictEqual(decode.mock.callCount(), 1);
-        assert.deepStrictEqual(receivedCosts, [1.25]);
+        assert.deepStrictEqual(receivedCosts, [provider.expectedCost]);
     });
 
     test(`${provider.name} transport propagates an asynchronous cost rejection`, async t => {
@@ -238,7 +243,7 @@ for (const provider of providers) {
         cost.reject(failure);
         await rejected;
         assert.strictEqual(decode.mock.callCount(), 0);
-        assert.deepStrictEqual(receivedCosts, [1.25]);
+        assert.deepStrictEqual(receivedCosts, [provider.expectedCost]);
     });
 
     test(`${provider.name} transport returns output without a cost callback`, async t => {

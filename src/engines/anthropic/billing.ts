@@ -9,11 +9,12 @@ export class Billing {
     }
 
     public charge(usage: Anthropic.Usage): number {
-        const cacheHitTokenCount = usage.cache_read_input_tokens || 0;
-        const cacheMissTokenCount = usage.input_tokens - cacheHitTokenCount;
+        const cacheReadTokenCount = usage.cache_read_input_tokens ?? 0;
+        const cacheWriteTokenCount = usage.cache_creation_input_tokens ?? 0;
         return (
-            this.pricing.inputPrice * cacheMissTokenCount / 1e6 +
-            this.pricing.cachePrice * cacheHitTokenCount / 1e6 +
+            this.pricing.inputPrice * usage.input_tokens / 1e6 +
+            this.pricing.cacheReadPrice * cacheReadTokenCount / 1e6 +
+            this.pricing.cacheWritePrice * cacheWriteTokenCount / 1e6 +
             this.pricing.outputPrice * usage.output_tokens / 1e6
         );
     }

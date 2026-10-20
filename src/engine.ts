@@ -17,7 +17,8 @@ import { Text } from './text.ts';
 
 export interface Pricing {
     inputPrice: number;
-    cachePrice: number;
+    cacheReadPrice: number;
+    cacheWritePrice: number;
     outputPrice: number;
 }
 export interface ProviderSpecs {
@@ -81,8 +82,9 @@ export namespace Engine {
 
             this.pricing = {
                 inputPrice: options.endpointConfig.inputPrice ?? 0,
+                cacheReadPrice: options.endpointConfig.cacheReadPrice ?? options.endpointConfig.inputPrice ?? 0,
+                cacheWritePrice: options.endpointConfig.cacheWritePrice ?? options.endpointConfig.inputPrice ?? 0,
                 outputPrice: options.endpointConfig.outputPrice ?? 0,
-                cachePrice: options.endpointConfig.cachePrice ?? options.endpointConfig.inputPrice ?? 0,
             };
             this.fdm = options.functionDeclarationMap;
             this.toolChoice = options.toolChoice ?? ToolChoice.AUTO;

@@ -9,6 +9,7 @@ import './engine/message-validator.js';
 import './engine/middleware.js';
 import './engine/recoverable.js';
 import './engine/tool-choice-validator.js';
+import './engines/billing.js';
 import './engines/cost.js';
 import './engines/anthropic/message-codec.js';
 import './engines/anthropic/tool-choice-codec.js';

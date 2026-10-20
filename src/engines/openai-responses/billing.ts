@@ -9,11 +9,13 @@ export class Billing {
     }
 
     public charge(usage: OpenAI.Responses.ResponseUsage): number {
-        const cacheHitTokenCount = usage.input_tokens_details.cached_tokens;
-        const cacheMissTokenCount = usage.input_tokens - cacheHitTokenCount;
+        const cacheReadTokenCount = usage.input_tokens_details.cached_tokens ?? 0;
+        const cacheWriteTokenCount = usage.input_tokens_details.cache_write_tokens ?? 0;
+        const cacheMissTokenCount = usage.input_tokens - cacheReadTokenCount - cacheWriteTokenCount;
         return (
             this.pricing.inputPrice * cacheMissTokenCount / 1e6 +
-            this.pricing.cachePrice * cacheHitTokenCount / 1e6 +
+            this.pricing.cacheReadPrice * cacheReadTokenCount / 1e6 +
+            this.pricing.cacheWritePrice * cacheWriteTokenCount / 1e6 +
             this.pricing.outputPrice * usage.output_tokens / 1e6
         );
     }
@@ -24,4 +26,3 @@ export namespace Billing {
         pricing: Pricing;
     }
 }
-

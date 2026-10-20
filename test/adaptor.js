@@ -71,47 +71,67 @@ test('Adaptor creates engines matching endpoint apiType', () => {
     assert.strictEqual(anthropicEngine instanceof AnthropicEngine.Instance, true);
 });
 
-test('Adaptor applies cache price fallback and override', () => {
-    const adaptor = Adaptor.create({
-        config: {
-            endpoints: {
-                fallback: {
-                    apiType: 'openai-responses',
-                    baseUrl: 'https://example.invalid/openai',
-                    model: 'test-model',
-                    name: 'OpenAI Responses',
-                    inputPrice: 1.25,
-                },
-                explicit: {
-                    apiType: 'openai-responses',
-                    baseUrl: 'https://example.invalid/openai',
-                    model: 'test-model',
-                    name: 'OpenAI Responses',
-                    inputPrice: 1.25,
-                    cachePrice: 0.125,
+const pricingCases = [
+    {
+        name: 'defaults all omitted prices to zero',
+        config: {},
+        expected: { inputPrice: 0, cacheReadPrice: 0, cacheWritePrice: 0, outputPrice: 0 },
+    },
+    {
+        name: 'defaults both cache prices to the input price',
+        config: { inputPrice: 1.25, outputPrice: 5 },
+        expected: { inputPrice: 1.25, cacheReadPrice: 1.25, cacheWritePrice: 1.25, outputPrice: 5 },
+    },
+    {
+        name: 'overrides only the cache read price',
+        config: { inputPrice: 1.25, cacheReadPrice: 0.125 },
+        expected: { inputPrice: 1.25, cacheReadPrice: 0.125, cacheWritePrice: 1.25, outputPrice: 0 },
+    },
+    {
+        name: 'overrides only the cache write price',
+        config: { inputPrice: 1.25, cacheWritePrice: 1.5 },
+        expected: { inputPrice: 1.25, cacheReadPrice: 1.25, cacheWritePrice: 1.5, outputPrice: 0 },
+    },
+    {
+        name: 'overrides both cache prices independently',
+        config: { inputPrice: 1.25, cacheReadPrice: 0.125, cacheWritePrice: 1.5 },
+        expected: { inputPrice: 1.25, cacheReadPrice: 0.125, cacheWritePrice: 1.5, outputPrice: 0 },
+    },
+    {
+        name: 'preserves an explicit zero cache read price',
+        config: { inputPrice: 1.25, cacheReadPrice: 0 },
+        expected: { inputPrice: 1.25, cacheReadPrice: 0, cacheWritePrice: 1.25, outputPrice: 0 },
+    },
+    {
+        name: 'preserves an explicit zero cache write price',
+        config: { inputPrice: 1.25, cacheWritePrice: 0 },
+        expected: { inputPrice: 1.25, cacheReadPrice: 1.25, cacheWritePrice: 0, outputPrice: 0 },
+    },
+];
+
+for (const pricingCase of pricingCases) {
+    test(`Adaptor ${pricingCase.name}`, async t => {
+        const adaptor = Adaptor.create({
+            config: {
+                endpoints: {
+                    endpoint: {
+                        apiType: 'openai-responses',
+                        baseUrl: 'https://example.invalid/openai',
+                        model: 'test-model',
+                        name: 'OpenAI Responses',
+                        ...pricingCase.config,
+                    },
                 },
             },
-        },
-        secret: {
-            endpoints: {
-                fallback: { apiKey: 'test-key' },
-                explicit: { apiKey: 'test-key' },
-            },
-        },
-    });
+            secret: { endpoints: { endpoint: { apiKey: 'test-key' } } },
+        });
+        t.after(() => adaptor[Symbol.dispose]());
+        const engine = adaptor.makeEngine({ endpoint: 'endpoint', functionDeclarationMap });
+        t.after(() => engine.providerSpecs.dispatcher.close());
 
-    const fallback = adaptor.makeEngine({
-        endpoint: 'fallback',
-        functionDeclarationMap,
+        assert.deepStrictEqual(engine.pricing, pricingCase.expected);
     });
-    const explicit = adaptor.makeEngine({
-        endpoint: 'explicit',
-        functionDeclarationMap,
-    });
-
-    assert.strictEqual(fallback.pricing.cachePrice, 1.25);
-    assert.strictEqual(explicit.pricing.cachePrice, 0.125);
-});
+}
 
 test('Adaptor rejects unknown endpoint ids', () => {
     const adaptor = Adaptor.create({
