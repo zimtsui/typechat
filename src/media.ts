@@ -38,8 +38,11 @@ export namespace Media {
     export class Text extends Media {
         public constructor(public raw: string, public override mimeType: MIMEType) {
             super();
-            if (mimeType.type === 'text') {} else
-                throw new TypeError('Major MIME type of text must be `text`.');
+            if (mimeType.type === 'text') {}
+            else if (mimeType.essence === 'application/json') {}
+            else if (mimeType.essence === 'application/x-latex') {}
+            else if (mimeType.essence === 'application/xml') {}
+            else throw new TypeError(`Unsupported MIME type: ${mimeType.essence}`);
         }
         public quote(): string {
             return XmlCodec.Quotation.encode(this.mimeType, this.raw);

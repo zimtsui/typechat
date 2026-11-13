@@ -11,11 +11,33 @@ test('Media image rejects non-image MIME type', () => {
     });
 });
 
-test('Media text rejects non-text MIME type', () => {
-    assert.throws(() => new Media.Text('{}', new MIMEType('application/json')), {
-        message: 'Major MIME type of text must be `text`.',
+for (const mimeType of ['application/octet-stream', 'application/pdf', 'image/png']) {
+    test(`Media text rejects unsupported MIME type ${mimeType}`, () => {
+        assert.throws(() => new Media.Text('hello', new MIMEType(mimeType)), {
+            name: 'TypeError',
+            message: `Unsupported MIME type: ${mimeType}`,
+        });
     });
-});
+}
+
+for (const [essence, raw] of [
+    ['application/json', '{"message":"hello & goodbye"}'],
+    ['application/x-latex', '$x^2 + y^2$'],
+    ['application/xml', '<message>Hello &amp; goodbye</message>'],
+]) {
+    for (const parameters of ['', ';charset=utf-8']) {
+        const mimeType = essence + parameters;
+        test(`Media text preserves content and MIME type for ${mimeType}`, () => {
+            const media = new Media.Text(raw, new MIMEType(mimeType));
+
+            assert.strictEqual(String(media), raw);
+            assert.strictEqual(
+                media.quote(),
+                `<typechat:quotation mime-type="${mimeType}"><![CDATA[${raw}]]></typechat:quotation>`,
+            );
+        });
+    }
+}
 
 test('Media text quotes as verbatim quotation', () => {
     const media = new Media.Text('hello', new MIMEType('text/plain'));
