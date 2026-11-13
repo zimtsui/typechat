@@ -1,6 +1,6 @@
 {
   "name": "@zimtsui/typechat",
-  "version": "0.0.142",
+  "version": "0.0.143",
   "exports": {
     ".": "./build/exports.js",
     "./xml": "./build/exports/xml.js",
