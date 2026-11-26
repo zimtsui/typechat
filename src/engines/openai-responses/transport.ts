@@ -47,13 +47,14 @@ export class Transport<
         session: Engine.Session.From<fdm>,
     ): OpenAI.Responses.ResponseCreateParamsStreaming {
         const tools: OpenAI.Responses.Tool[] = this.toolCodec.encodeFunctionDeclarationMap();
+        const input = session.chatMessages.flatMap(chatMessage => this.messageCodec.encodeChatMessage(chatMessage));
+        if (session.developerMessage?.parts.length) input.unshift(this.messageCodec.encodeDeveloperMessage(session.developerMessage));
         return {
             model: this.inferenceParams.model,
             include: ['reasoning.encrypted_content'],
             store: false,
             stream: true,
-            input: session.chatMessages.flatMap(chatMessage => this.messageCodec.encodeChatMessage(chatMessage)),
-            instructions: session.developerMessage && this.messageCodec.encodeDeveloperMessage(session.developerMessage),
+            input,
             tools: tools.length ? tools : undefined,
             tool_choice: tools.length ? ToolChoiceCodec.encode(this.toolChoice) : undefined,
             parallel_tool_calls: tools.length ? this.inferenceParams.parallelToolCall : undefined,

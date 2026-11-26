@@ -8,7 +8,7 @@ import { Text } from '../../text.ts';
 export class MessageCodec<
     in out fdm extends Function.Decl.Map.Proto,
 > {
-    protected cacheDeveloperMessages = new WeakMap<Engine.Message.Developer, string>();
+    protected cacheDeveloperMessages = new WeakMap<Engine.Message.Developer, OpenAI.Responses.ResponseInputItem.Message>();
     protected cacheInputMessages = new WeakMap<Engine.Message.Input<Function.Decl.Proto>, OpenAI.Responses.ResponseInput>();
     protected cacheOutputMessages = new WeakMap<Engine.Message.Output<Function.Decl.Proto>, OpenAI.Responses.ResponseInput>();
     protected toolCodec: ToolCodec<fdm>;
@@ -43,7 +43,7 @@ export class MessageCodec<
         return outm;
     }
 
-    public encodeUserMessagePart(part: Text | Media): OpenAI.Responses.ResponseInputContent {
+    public encodeDeveloperAndInputMessagePart(part: Text | Media): OpenAI.Responses.ResponseInputContent {
         if (part instanceof Text)
             return {
                 type: 'input_text',
@@ -65,7 +65,7 @@ export class MessageCodec<
                 type: 'input_file',
                 file_data: `data:${part.mimeType.essence};base64,${part}`,
             };
-        else throw new Error('Unsupported user message part.', { cause: part });
+        else throw new Error('Unsupported developer or input message part.', { cause: part });
     }
 
     public encodeInputMessage(
@@ -80,7 +80,7 @@ export class MessageCodec<
                 const fr = part as Function.Response.From<fdm>;
                 responseInput.push(this.toolCodec.encodeFunctionResponse(fr));
             } else
-                content.push(this.encodeUserMessagePart(part));
+                content.push(this.encodeDeveloperAndInputMessagePart(part));
         if (content.length) responseInput.push({
             type: 'message',
             role: 'user',
@@ -97,10 +97,17 @@ export class MessageCodec<
         throw new Error('Only native output message allowed.', { cause: outm });
     }
 
-    public encodeDeveloperMessage(developerMessage: Engine.Message.Developer): string {
-        if (this.cacheDeveloperMessages.has(developerMessage)) return this.cacheDeveloperMessages.get(developerMessage)!;
-        const raw = developerMessage.getOnlyTextParts().map(part => part.raw).join('');
-        this.cacheDeveloperMessages.set(developerMessage, raw);
+    public encodeDeveloperMessage(devm: Engine.Message.Developer): OpenAI.Responses.ResponseInputItem.Message {
+        if (this.cacheDeveloperMessages.has(devm)) return this.cacheDeveloperMessages.get(devm)!;
+        const content: OpenAI.Responses.ResponseInputContent[] = [];
+        for (const part of devm.parts)
+            content.push(this.encodeDeveloperAndInputMessagePart(part));
+        const raw: OpenAI.Responses.ResponseInputItem.Message = {
+            type: 'message',
+            role: 'developer',
+            content,
+        };
+        this.cacheDeveloperMessages.set(devm, raw);
         return raw;
     }
 

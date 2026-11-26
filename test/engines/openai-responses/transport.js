@@ -36,6 +36,47 @@ function makeTransport(parallelToolCall) {
     });
 }
 
+test('OpenAI Responses transport puts a non-empty developer message first in input', () => {
+    const transport = makeTransport(true);
+    const chatMessages = [new Message.Input([new Text('Hello.\n')])];
+    const developerMessage = new Message.Developer([
+        new Text('Keep this. \n'),
+        new Text('\nAnd this.\n'),
+    ]);
+
+    const params = transport.makeParams({ developerMessage, chatMessages });
+
+    assert.deepStrictEqual(params.input, [
+        {
+            type: 'message',
+            role: 'developer',
+            content: [
+                { type: 'input_text', text: 'Keep this. \n' },
+                { type: 'input_text', text: '\nAnd this.\n' },
+            ],
+        },
+        {
+            type: 'message',
+            role: 'user',
+            content: [{ type: 'input_text', text: 'Hello.\n' }],
+        },
+    ]);
+    assert.strictEqual(Object.hasOwn(params, 'instructions'), false);
+
+    const paramsWithoutDeveloperMessage = transport.makeParams({ chatMessages });
+
+    assert.deepStrictEqual(paramsWithoutDeveloperMessage.input, params.input.slice(1));
+    assert.strictEqual(Object.hasOwn(paramsWithoutDeveloperMessage, 'instructions'), false);
+
+    const paramsWithEmptyDeveloperMessage = transport.makeParams({
+        developerMessage: new Message.Developer([]),
+        chatMessages,
+    });
+
+    assert.deepStrictEqual(paramsWithEmptyDeveloperMessage.input, paramsWithoutDeveloperMessage.input);
+    assert.strictEqual(Object.hasOwn(paramsWithEmptyDeveloperMessage, 'instructions'), false);
+});
+
 test('OpenAI Responses transport reads parallelToolCall from inference params', () => {
     const transport = makeTransport(true);
     const session = {
