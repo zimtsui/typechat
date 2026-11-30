@@ -10,7 +10,7 @@ test('Google engine rejects disabling parallel tool calls', () => {
         config: {
             endpoints: {
                 google: {
-                    apiType: 'google',
+                    apiType: 'google:gemini',
                     baseUrl: 'https://example.invalid/google',
                     model: 'test-model',
                     name: 'Google',
@@ -34,7 +34,7 @@ test('Google engine allows omitted parallel tool call option', () => {
         config: {
             endpoints: {
                 google: {
-                    apiType: 'google',
+                    apiType: 'google:gemini',
                     baseUrl: 'https://example.invalid/google',
                     model: 'test-model',
                     name: 'Google',

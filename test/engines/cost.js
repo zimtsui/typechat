@@ -6,7 +6,6 @@ import { Text } from '../../build/text.js';
 import { Throttle } from '../../build/throttle.js';
 import { OpenAIChatCompletionsEngine } from '../../build/engines/openai-chatcompletions.js';
 import { OpenAIResponsesEngine } from '../../build/engines/openai-responses.js';
-import { AnthropicEngine } from '../../build/engines/anthropic.js';
 import { GoogleEngine } from '../../build/engines/google.js';
 
 
@@ -14,7 +13,7 @@ const providers = [
     {
         name: 'OpenAI Chat Completions',
         expectedCost: 2.375,
-        apiType: 'openai-chatcompletions',
+        apiType: 'openai:chatcompletions',
         Engine: OpenAIChatCompletionsEngine.Instance,
         prepare(transport) {
             transport.client = {
@@ -54,7 +53,7 @@ const providers = [
     {
         name: 'OpenAI Responses',
         expectedCost: 2.375,
-        apiType: 'openai-responses',
+        apiType: 'openai:responses',
         Engine: OpenAIResponsesEngine.Instance,
         prepare(transport) {
             transport.client = {
@@ -87,58 +86,9 @@ const providers = [
         },
     },
     {
-        name: 'Anthropic',
-        expectedCost: 2.375,
-        apiType: 'anthropic',
-        Engine: AnthropicEngine.Instance,
-        prepare(transport) {
-            transport.client = {
-                messages: {
-                    stream: async function* () {
-                        yield {
-                            type: 'message_start',
-                            message: {
-                                id: 'message_1',
-                                type: 'message',
-                                role: 'assistant',
-                                model: 'test-model',
-                                content: [],
-                                stop_reason: null,
-                                stop_sequence: null,
-                                usage: {
-                                    input_tokens: 500000,
-                                    output_tokens: 0,
-                                    cache_read_input_tokens: 250000,
-                                    cache_creation_input_tokens: 250000,
-                                },
-                            },
-                        };
-                        yield {
-                            type: 'content_block_start',
-                            index: 0,
-                            content_block: { type: 'text', text: '' },
-                        };
-                        yield {
-                            type: 'content_block_delta',
-                            index: 0,
-                            delta: { type: 'text_delta', text: 'done' },
-                        };
-                        yield { type: 'content_block_stop', index: 0 };
-                        yield {
-                            type: 'message_delta',
-                            delta: { stop_reason: 'end_turn', stop_sequence: null },
-                            usage: { output_tokens: 125000 },
-                        };
-                        yield { type: 'message_stop' };
-                    },
-                },
-            };
-        },
-    },
-    {
         name: 'Google',
         expectedCost: 2.25,
-        apiType: 'google',
+        apiType: 'google:gemini',
         Engine: GoogleEngine.Instance,
         prepare(transport, t) {
             const dispatcher = new MockAgent();

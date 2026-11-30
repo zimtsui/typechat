@@ -9,10 +9,9 @@ export namespace Endpoint {
             model: Type.String(),
             name: Type.String(),
             apiType: Type.Union([
-                Type.Literal('openai-chatcompletions'),
-                Type.Literal('openai-responses'),
-                Type.Literal('google'),
-                Type.Literal('anthropic'),
+                Type.Literal('openai:chatcompletions'),
+                Type.Literal('openai:responses'),
+                Type.Literal('google:gemini'),
             ]),
             inputPrice: Type.Optional(Type.Number()),
             cacheReadPrice: Type.Optional(Type.Number()),

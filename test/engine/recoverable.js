@@ -18,7 +18,7 @@ class FakeEngine extends Engine.Instance {
                 name: 'Fake Engine',
                 baseUrl: 'https://example.invalid/fake',
                 model: 'test-model',
-                apiType: 'openai-responses',
+                apiType: 'openai:responses',
                 parallelToolCall: false,
             },
             endpointSecret: {

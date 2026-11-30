@@ -1,49 +1,46 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { Check } from 'typebox/schema';
 import { Adaptor } from '../build/adaptor.js';
+import { Config } from '../build/config.js';
 import { OpenAIResponsesEngine } from '../build/engines/openai-responses.js';
 import { GoogleEngine } from '../build/engines/google.js';
 import { OpenAIChatCompletionsEngine } from '../build/engines/openai-chatcompletions.js';
-import { AnthropicEngine } from '../build/engines/anthropic.js';
 import { functionDeclarationMap } from './helpers.js';
 
 
 test('Adaptor creates engines matching endpoint apiType', () => {
-    const adaptor = Adaptor.create({
-        config: {
-            endpoints: {
-                openai: {
-                    apiType: 'openai-responses',
-                    baseUrl: 'https://example.invalid/openai',
-                    model: 'test-model',
-                    name: 'OpenAI Responses',
-                },
-                google: {
-                    apiType: 'google',
-                    baseUrl: 'https://example.invalid/google',
-                    model: 'test-model',
-                    name: 'Google',
-                },
-                openaiChatCompletions: {
-                    apiType: 'openai-chatcompletions',
-                    baseUrl: 'https://example.invalid/openai-chatcompletions',
-                    model: 'test-model',
-                    name: 'OpenAI Chat Completions',
-                },
-                anthropic: {
-                    apiType: 'anthropic',
-                    baseUrl: 'https://example.invalid/anthropic',
-                    model: 'test-model',
-                    name: 'Anthropic',
-                },
+    const config = {
+        endpoints: {
+            openai: {
+                apiType: 'openai:responses',
+                baseUrl: 'https://example.invalid/openai',
+                model: 'test-model',
+                name: 'OpenAI Responses',
+            },
+            google: {
+                apiType: 'google:gemini',
+                baseUrl: 'https://example.invalid/google',
+                model: 'test-model',
+                name: 'Google',
+            },
+            openaiChatCompletions: {
+                apiType: 'openai:chatcompletions',
+                baseUrl: 'https://example.invalid/openai-chatcompletions',
+                model: 'test-model',
+                name: 'OpenAI Chat Completions',
             },
         },
+    };
+    assert.strictEqual(Check(Config.schema, config), true);
+
+    const adaptor = Adaptor.create({
+        config,
         secret: {
             endpoints: {
                 openai: { apiKey: 'test-key' },
                 google: { apiKey: 'test-key' },
                 openaiChatCompletions: { apiKey: 'test-key' },
-                anthropic: { apiKey: 'test-key' },
             },
         },
     });
@@ -60,15 +57,33 @@ test('Adaptor creates engines matching endpoint apiType', () => {
         endpoint: 'openaiChatCompletions',
         functionDeclarationMap,
     });
-    const anthropicEngine = adaptor.makeEngine({
-        endpoint: 'anthropic',
-        functionDeclarationMap,
-    });
 
     assert.strictEqual(openaiEngine instanceof OpenAIResponsesEngine.Instance, true);
     assert.strictEqual(googleEngine instanceof GoogleEngine.Instance, true);
     assert.strictEqual(openaiChatCompletionsEngine instanceof OpenAIChatCompletionsEngine.Instance, true);
-    assert.strictEqual(anthropicEngine instanceof AnthropicEngine.Instance, true);
+});
+
+test('Config and Adaptor reject previous endpoint apiType values', t => {
+    for (const apiType of ['openai-chatcompletions', 'openai-responses', 'google']) {
+        const config = {
+            endpoints: {
+                endpoint: {
+                    apiType,
+                    baseUrl: 'https://example.invalid',
+                    model: 'test-model',
+                    name: 'Test',
+                },
+            },
+        };
+        assert.strictEqual(Check(Config.schema, config), false, apiType);
+
+        const adaptor = Adaptor.create({
+            config,
+            secret: { endpoints: { endpoint: { apiKey: 'test-key' } } },
+        });
+        t.after(() => adaptor[Symbol.dispose]());
+        assert.throws(() => adaptor.makeEngine({ endpoint: 'endpoint', functionDeclarationMap }), Error, apiType);
+    }
 });
 
 const pricingCases = [
@@ -115,7 +130,7 @@ for (const pricingCase of pricingCases) {
             config: {
                 endpoints: {
                     endpoint: {
-                        apiType: 'openai-responses',
+                        apiType: 'openai:responses',
                         baseUrl: 'https://example.invalid/openai',
                         model: 'test-model',
                         name: 'OpenAI Responses',

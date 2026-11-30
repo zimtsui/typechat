@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Billing as OpenAIResponsesBilling } from '../../build/engines/openai-responses/billing.js';
 import { Billing as OpenAIChatCompletionsBilling } from '../../build/engines/openai-chatcompletions/billing.js';
-import { Billing as AnthropicBilling } from '../../build/engines/anthropic/billing.js';
 import { Billing as GoogleBilling } from '../../build/engines/google/billing.js';
 
 
@@ -69,37 +68,6 @@ test('OpenAI Chat Completions billing without prompt token details', () => {
     }), 2.5);
 });
 
-const anthropicCases = [
-    { name: 'without caching', usage: { cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }, expected: 2.5 },
-    { name: 'with cache reads only', usage: { cache_read_input_tokens: 250000, cache_creation_input_tokens: 0 }, expected: 2.625 },
-    { name: 'with cache writes only', usage: { cache_read_input_tokens: 0, cache_creation_input_tokens: 250000 }, expected: 3.25 },
-    { name: 'with cache reads and writes', usage: { cache_read_input_tokens: 250000, cache_creation_input_tokens: 250000 }, expected: 3.375 },
-    { name: 'with no ordinary input', usage: { input_tokens: 0, cache_read_input_tokens: 500000, cache_creation_input_tokens: 500000 }, expected: 2.25 },
-    { name: 'with more cached than ordinary input', usage: { input_tokens: 125000, cache_read_input_tokens: 750000, cache_creation_input_tokens: 125000 }, expected: 1.5 },
-    { name: 'without cache counts', usage: {}, expected: 2.5 },
-    { name: 'with null cache counts', usage: { cache_read_input_tokens: null, cache_creation_input_tokens: null }, expected: 2.5 },
-    {
-        name: 'with mixed cache lifetimes at one write price',
-        usage: {
-            cache_creation_input_tokens: 250000,
-            cache_creation: { ephemeral_5m_input_tokens: 125000, ephemeral_1h_input_tokens: 125000 },
-        },
-        expected: 3.25,
-    },
-];
-
-for (const billingCase of anthropicCases) {
-    test(`Anthropic billing ${billingCase.name}`, () => {
-        const billing = new AnthropicBilling({ pricing });
-
-        assert.strictEqual(billing.charge({
-            input_tokens: 1000000,
-            output_tokens: 125000,
-            ...billingCase.usage,
-        }), billingCase.expected);
-    });
-}
-
 const googleCases = [
     { name: 'without caching', usage: {}, expected: 2.5 },
     { name: 'with cache reads', usage: { cachedContentTokenCount: 250000 }, expected: 2.125 },
@@ -131,23 +99,13 @@ const zeroPriceCases = [
     { name: 'cache writes', pricing: { cacheWritePrice: 0 }, expected: 1.625 },
 ];
 
-for (const provider of [
-    ...openaiProviders.map(provider => ({
-        name: provider.name,
-        Billing: provider.Billing,
-        usage: provider.usage({ cached_tokens: 250000, cache_write_tokens: 250000 }),
-    })),
-    {
-        name: 'Anthropic',
-        Billing: AnthropicBilling,
-        usage: { input_tokens: 500000, cache_read_input_tokens: 250000, cache_creation_input_tokens: 250000, output_tokens: 125000 },
-    },
-]) {
+for (const provider of openaiProviders) {
+    const usage = provider.usage({ cached_tokens: 250000, cache_write_tokens: 250000 });
     for (const priceCase of zeroPriceCases) {
         test(`${provider.name} billing allows free ${priceCase.name}`, () => {
             const billing = new provider.Billing({ pricing: { ...pricing, ...priceCase.pricing } });
 
-            assert.strictEqual(billing.charge(provider.usage), priceCase.expected);
+            assert.strictEqual(billing.charge(usage), priceCase.expected);
         });
     }
 }

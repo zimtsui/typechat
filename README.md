@@ -8,8 +8,7 @@ TypeChat 是一个强类型的 LLM 推理服务商 API 适配器。
 
 -   OpenAI ChatCompletions
 -   OpenAI Responses
--   Google
--   Anthropic
+-   Google Gemini
 
 ## [配置](./examples/config.ts)
 ## [对话](./examples/chat.ts)

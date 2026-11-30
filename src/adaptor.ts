@@ -4,7 +4,6 @@ import { Throttle } from './throttle.ts';
 import { GoogleEngine } from './engines/google.ts';
 import { OpenAIResponsesEngine } from './engines/openai-responses.ts';
 import { OpenAIChatCompletionsEngine } from './engines/openai-chatcompletions.ts';
-import { AnthropicEngine } from './engines/anthropic.ts';
 import { Engine } from './engine.ts';
 import { ToolChoice } from './tool-choice.ts';
 
@@ -45,13 +44,11 @@ export class Adaptor {
             endpointSecret,
             throttle,
         };
-        if (endpointConfig.apiType === 'openai-responses')
+        if (endpointConfig.apiType === 'openai:responses')
             return OpenAIResponsesEngine.create<fdm>(options);
-        else if (endpointConfig.apiType === 'google')
+        else if (endpointConfig.apiType === 'google:gemini')
             return GoogleEngine.create<fdm>(options);
-        else if (endpointConfig.apiType === 'anthropic')
-            return AnthropicEngine.create<fdm>(options);
-        else if (endpointConfig.apiType === 'openai-chatcompletions')
+        else if (endpointConfig.apiType === 'openai:chatcompletions')
             return OpenAIChatCompletionsEngine.create<fdm>(options);
         else throw new Error();
     }

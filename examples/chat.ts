@@ -14,7 +14,7 @@ const session: TypeChat.Engine.Session<never> = {
 // 选择推理引擎
 const adaptor = TypeChat.Adaptor.create({ config, secret });
 const engine = adaptor.makeEngine<{}>({
-    endpoint: 'gpt-5.6-luna',
+    endpoint: 'gpt-6.2-sol',
     functionDeclarationMap: {},
 });
 

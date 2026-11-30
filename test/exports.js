@@ -7,5 +7,4 @@ test('Public exports omit concrete engine namespaces', () => {
     assert.strictEqual(TypeChat.GoogleEngine, undefined);
     assert.strictEqual(TypeChat.OpenAIResponsesEngine, undefined);
     assert.strictEqual(TypeChat.OpenAIChatCompletionsEngine, undefined);
-    assert.strictEqual(TypeChat.AnthropicEngine, undefined);
 });
