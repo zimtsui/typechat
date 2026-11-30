@@ -9,8 +9,6 @@ import { ToolCodec } from '../../../build/engines/anthropic/tool-codec.js';
 import { MessageCodec } from '../../../build/engines/anthropic/message-codec.js';
 import { functionDeclarationMap } from '../../helpers.js';
 
-const binary = text => new TextEncoder().encode(text).buffer;
-
 function makeCodec() {
     const toolCodec = new ToolCodec({ fdm: functionDeclarationMap });
     return new MessageCodec({
@@ -19,22 +17,22 @@ function makeCodec() {
     });
 }
 
-test('Anthropic codec rejects media user message', () => {
+test('Anthropic codec rejects media user message', async () => {
     const messageCodec = makeCodec();
     const userMessage = new Message.Input([
-        new Media.Pdf(binary('pdf')),
+        new Media.Pdf(new Blob(['pdf'])),
     ]);
 
-    assert.throws(() => messageCodec.encodeInputMessage(userMessage));
+    await assert.rejects(() => messageCodec.encodeInputMessage(userMessage));
 });
 
-test('Anthropic codec encodes text media as quoted text', () => {
+test('Anthropic codec encodes text media as quoted text', async () => {
     const messageCodec = makeCodec();
     const userMessage = new Message.Input([
         new Media.Text('hello', new MIMEType('text/plain')),
     ]);
 
-    const encoded = messageCodec.encodeInputMessage(userMessage);
+    const encoded = await messageCodec.encodeInputMessage(userMessage);
 
     assert.deepStrictEqual(encoded, [{
         type: 'text',

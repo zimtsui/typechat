@@ -8,8 +8,6 @@ import { Text } from '../../../build/text.js';
 import { ToolCodec } from '../../../build/engines/openai-responses/tool-codec.js';
 import { functionDeclarationMapWithArgs } from '../../helpers.js';
 
-const binary = text => new TextEncoder().encode(text).buffer;
-
 
 test('OpenAI Responses tool codec encodes function declarations', () => {
     const codec = new ToolCodec({ fdm: functionDeclarationMapWithArgs });
@@ -67,7 +65,7 @@ test('OpenAI Responses tool codec rejects invalid function calls', () => {
     }), error => error instanceof Engine.Exceptions.InferenceError && error.message === 'Invalid arguments of function call.');
 });
 
-test('OpenAI Responses tool codec encodes function responses and requires ids', () => {
+test('OpenAI Responses tool codec encodes function responses and requires ids', async () => {
     const codec = new ToolCodec({ fdm: functionDeclarationMapWithArgs });
     const successful = Function.Response.Successful.of({
         id: 'call_1',
@@ -80,7 +78,7 @@ test('OpenAI Responses tool codec encodes function responses and requires ids', 
         error: 'failed',
     });
 
-    assert.deepStrictEqual(codec.encodeFunctionResponse(successful), {
+    assert.deepStrictEqual(await codec.encodeFunctionResponse(successful), {
         type: 'function_call_output',
         call_id: 'call_1',
         output: [{
@@ -88,29 +86,29 @@ test('OpenAI Responses tool codec encodes function responses and requires ids', 
             text: 'done',
         }],
     });
-    assert.deepStrictEqual(codec.encodeFunctionResponse(failed), {
+    assert.deepStrictEqual(await codec.encodeFunctionResponse(failed), {
         type: 'function_call_output',
         call_id: 'call_2',
         output: 'failed',
     });
-    assert.throws(() => codec.encodeFunctionResponse(Function.Response.Successful.of({
+    await assert.rejects(() => codec.encodeFunctionResponse(Function.Response.Successful.of({
         name: 'echo',
         parts: [new Text('done')],
     })));
 });
 
-test('OpenAI Responses tool codec encodes binary function response media with MIME essence', () => {
+test('OpenAI Responses tool codec encodes binary function response media with MIME essence', async () => {
     const codec = new ToolCodec({ fdm: functionDeclarationMapWithArgs });
     const successful = Function.Response.Successful.of({
         id: 'call_1',
         name: 'echo',
         parts: [
-            new Media.Image(binary('png'), new MIMEType('image/png;charset=utf-8')),
-            new Media.Pdf(binary('pdf')),
+            new Media.Image(new Blob(['png']), new MIMEType('image/png;charset=utf-8')),
+            new Media.Pdf(new Blob(['pdf'])),
         ],
     });
 
-    assert.deepStrictEqual(codec.encodeFunctionResponse(successful), {
+    assert.deepStrictEqual(await codec.encodeFunctionResponse(successful), {
         type: 'function_call_output',
         call_id: 'call_1',
         output: [

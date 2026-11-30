@@ -12,26 +12,26 @@ export abstract class Media {
 
 export namespace Media {
     export class Image extends Media {
-        public constructor(public binary: ArrayBuffer, public override mimeType: MIMEType) {
+        public constructor(public binary: Blob, public override mimeType: MIMEType) {
             super();
             if (this.mimeType.type === 'image') {} else
                 throw new TypeError('Major MIME type of image must be `image`.');
         }
-        public [Symbol.toPrimitive](hint: string): string {
-            assert(hint === 'string');
-            return Buffer.from(this.binary).toString('base64');
+        public async toBase64(): Promise<string> {
+            const bytes = await this.binary.bytes();
+            return bytes.toBase64();
         }
     }
 
     export class Pdf extends Media {
         public override mimeType: MIMEType;
-        public constructor(public binary: ArrayBuffer) {
+        public constructor(public binary: Blob) {
             super();
             this.mimeType = new MIMEType('application/pdf');
         }
-        public [Symbol.toPrimitive](hint: string): string {
-            assert(hint === 'string');
-            return Buffer.from(this.binary).toString('base64');
+        public async toBase64(): Promise<string> {
+            const bytes = await this.binary.bytes();
+            return bytes.toBase64();
         }
     }
 

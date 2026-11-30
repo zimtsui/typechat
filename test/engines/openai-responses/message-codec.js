@@ -10,8 +10,6 @@ import { ToolCodec } from '../../../build/engines/openai-responses/tool-codec.js
 import { MessageCodec } from '../../../build/engines/openai-responses/message-codec.js';
 import { functionDeclarationMap } from '../../helpers.js';
 
-const binary = text => new TextEncoder().encode(text).buffer;
-
 function makeCodec() {
     const toolCodec = new ToolCodec({ fdm: functionDeclarationMap });
     return new MessageCodec({
@@ -20,7 +18,7 @@ function makeCodec() {
     });
 }
 
-test('OpenAI responses codec encodes multimodal user message', () => {
+test('OpenAI responses codec encodes multimodal user message', async () => {
     const messageCodec = makeCodec();
     const userMessage = new Message.Input([
         Function.Response.Successful.of({
@@ -29,11 +27,11 @@ test('OpenAI responses codec encodes multimodal user message', () => {
             parts: [new Text('done')],
         }),
         new Text('Hello.\n'),
-        new Media.Image(binary('hello'), new MIMEType('image/png;charset=utf-8')),
-        new Media.Pdf(binary('pdf')),
+        new Media.Image(new Blob(['hello']), new MIMEType('image/png;charset=utf-8')),
+        new Media.Pdf(new Blob(['pdf'])),
     ]);
 
-    const encoded = messageCodec.encodeInputMessage(userMessage);
+    const encoded = await messageCodec.encodeInputMessage(userMessage);
 
     assert.deepStrictEqual(encoded, [
         {
@@ -66,13 +64,13 @@ test('OpenAI responses codec encodes multimodal user message', () => {
     ]);
 });
 
-test('OpenAI responses codec encodes PDF file input as raw base64', () => {
+test('OpenAI responses codec encodes PDF file input as a data URL', async () => {
     const messageCodec = makeCodec();
     const userMessage = new Message.Input([
-        new Media.Pdf(binary('pdf')),
+        new Media.Pdf(new Blob(['pdf'])),
     ]);
 
-    const encoded = messageCodec.encodeInputMessage(userMessage);
+    const encoded = await messageCodec.encodeInputMessage(userMessage);
 
     assert.deepStrictEqual(encoded, [{
         type: 'message',
@@ -84,13 +82,13 @@ test('OpenAI responses codec encodes PDF file input as raw base64', () => {
     }]);
 });
 
-test('OpenAI responses codec encodes text media as quoted text', () => {
+test('OpenAI responses codec encodes text media as quoted text', async () => {
     const messageCodec = makeCodec();
     const userMessage = new Message.Input([
         new Media.Text('hello', new MIMEType('text/plain')),
     ]);
 
-    const encoded = messageCodec.encodeInputMessage(userMessage);
+    const encoded = await messageCodec.encodeInputMessage(userMessage);
 
     assert.deepStrictEqual(encoded, [{
         type: 'message',
@@ -102,7 +100,7 @@ test('OpenAI responses codec encodes text media as quoted text', () => {
     }]);
 });
 
-test('OpenAI responses codec omits empty user message for pure tool responses', () => {
+test('OpenAI responses codec omits empty user message for pure tool responses', async () => {
     const messageCodec = makeCodec();
     const userMessage = new Message.Input([
         Function.Response.Successful.of({
@@ -112,7 +110,7 @@ test('OpenAI responses codec omits empty user message for pure tool responses', 
         }),
     ]);
 
-    const encoded = messageCodec.encodeInputMessage(userMessage);
+    const encoded = await messageCodec.encodeInputMessage(userMessage);
 
     assert.deepStrictEqual(encoded, [{
         type: 'function_call_output',

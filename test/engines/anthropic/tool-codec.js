@@ -8,8 +8,6 @@ import { Text } from '../../../build/text.js';
 import { ToolCodec } from '../../../build/engines/anthropic/tool-codec.js';
 import { functionDeclarationMapWithArgs } from '../../helpers.js';
 
-const binary = text => new TextEncoder().encode(text).buffer;
-
 test('Anthropic tool codec encodes function declarations', () => {
     const codec = new ToolCodec({ fdm: functionDeclarationMapWithArgs });
 
@@ -58,7 +56,7 @@ test('Anthropic tool codec rejects invalid function calls', () => {
     }), error => error instanceof Engine.Exceptions.InferenceError && error.message === 'Invalid arguments of function call.');
 });
 
-test('Anthropic tool codec encodes function responses and requires ids', () => {
+test('Anthropic tool codec encodes function responses and requires ids', async () => {
     const codec = new ToolCodec({ fdm: functionDeclarationMapWithArgs });
     const successful = Function.Response.Successful.of({
         id: 'call_1',
@@ -66,8 +64,8 @@ test('Anthropic tool codec encodes function responses and requires ids', () => {
         parts: [
             new Text('done'),
             new Media.Text('quoted', new MIMEType('text/plain')),
-            new Media.Image(binary('png'), new MIMEType('image/png;charset=utf-8')),
-            new Media.Pdf(binary('pdf')),
+            new Media.Image(new Blob(['png']), new MIMEType('image/png;charset=utf-8')),
+            new Media.Pdf(new Blob(['pdf'])),
         ],
     });
     const failed = Function.Response.Failed.of({
@@ -76,7 +74,7 @@ test('Anthropic tool codec encodes function responses and requires ids', () => {
         error: 'failed',
     });
 
-    assert.deepStrictEqual(codec.encodeFunctionResponse(successful), {
+    assert.deepStrictEqual(await codec.encodeFunctionResponse(successful), {
         type: 'tool_result',
         tool_use_id: 'call_1',
         content: [
@@ -106,12 +104,12 @@ test('Anthropic tool codec encodes function responses and requires ids', () => {
             },
         ],
     });
-    assert.deepStrictEqual(codec.encodeFunctionResponse(failed), {
+    assert.deepStrictEqual(await codec.encodeFunctionResponse(failed), {
         type: 'tool_result',
         tool_use_id: 'call_2',
         content: 'failed',
     });
-    assert.throws(() => codec.encodeFunctionResponse(Function.Response.Successful.of({
+    await assert.rejects(() => codec.encodeFunctionResponse(Function.Response.Successful.of({
         name: 'echo',
         parts: [new Text('done')],
     })));

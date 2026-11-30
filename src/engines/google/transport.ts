@@ -49,7 +49,7 @@ export class Transport<
 
         // Prepare request body
         const systemInstruction = session.developerMessage && this.messageCodec.encodeDeveloperMessage(session.developerMessage);
-        const contents = this.messageCodec.encodeChatMessages(session.chatMessages);
+        const contents = await this.messageCodec.encodeChatMessages(session.chatMessages);
         const apiFds = this.toolCodec.encodeFunctionDeclarationMap();
         const apiTools: Google.Tool[] = [];
         if (apiFds.length) apiTools.push({ functionDeclarations: apiFds });

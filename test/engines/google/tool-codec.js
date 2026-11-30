@@ -8,8 +8,6 @@ import { Function } from '../../../build/function.js';
 import { ToolCodec } from '../../../build/engines/google/tool-codec.js';
 import { functionDeclarationMapWithArgs } from '../../helpers.js';
 
-const binary = text => new TextEncoder().encode(text).buffer;
-
 
 test('Google tool codec encodes function declarations', () => {
     const codec = new ToolCodec({ fdm: functionDeclarationMapWithArgs });
@@ -55,7 +53,7 @@ test('Google tool codec rejects invalid function calls', () => {
     }), error => error instanceof Engine.Exceptions.InferenceError && error.message === 'Invalid arguments of function call.');
 });
 
-test('Google tool codec encodes function responses', () => {
+test('Google tool codec encodes function responses', async () => {
     const codec = new ToolCodec({ fdm: functionDeclarationMapWithArgs });
     const successful = Function.Response.Successful.of({
         id: 'call_1',
@@ -68,14 +66,14 @@ test('Google tool codec encodes function responses', () => {
         error: 'failed',
     });
 
-    assert.deepStrictEqual(codec.encodeFunctionResponse(successful), {
+    assert.deepStrictEqual(await codec.encodeFunctionResponse(successful), {
         functionResponse: {
             id: 'call_1',
             name: 'echo',
             response: { output: 'done' },
         },
     });
-    assert.deepStrictEqual(codec.encodeFunctionResponse(failed), {
+    assert.deepStrictEqual(await codec.encodeFunctionResponse(failed), {
         functionResponse: {
             id: 'call_2',
             name: 'echo',
@@ -84,7 +82,7 @@ test('Google tool codec encodes function responses', () => {
     });
 });
 
-test('Google tool codec joins multiple text function response parts', () => {
+test('Google tool codec joins multiple text function response parts', async () => {
     const codec = new ToolCodec({ fdm: functionDeclarationMapWithArgs });
     const successful = Function.Response.Successful.of({
         id: 'call_1',
@@ -95,7 +93,7 @@ test('Google tool codec joins multiple text function response parts', () => {
         ],
     });
 
-    assert.deepStrictEqual(codec.encodeFunctionResponse(successful), {
+    assert.deepStrictEqual(await codec.encodeFunctionResponse(successful), {
         functionResponse: {
             id: 'call_1',
             name: 'echo',
@@ -106,17 +104,17 @@ test('Google tool codec joins multiple text function response parts', () => {
     });
 });
 
-test('Google tool codec encodes binary function response media with MIME essence', () => {
+test('Google tool codec encodes binary function response media with MIME essence', async () => {
     const codec = new ToolCodec({ fdm: functionDeclarationMapWithArgs });
     const successful = Function.Response.Successful.of({
         id: 'call_1',
         name: 'echo',
         parts: [
-            new Media.Image(binary('png'), new MIMEType('image/png;charset=utf-8')),
+            new Media.Image(new Blob(['png']), new MIMEType('image/png;charset=utf-8')),
         ],
     });
 
-    assert.deepStrictEqual(codec.encodeFunctionResponse(successful), {
+    assert.deepStrictEqual(await codec.encodeFunctionResponse(successful), {
         functionResponse: {
             id: 'call_1',
             name: 'echo',
@@ -136,7 +134,7 @@ test('Google tool codec encodes binary function response media with MIME essence
     });
 });
 
-test('Google tool codec rejects empty successful function response parts', () => {
+test('Google tool codec rejects empty successful function response parts', async () => {
     const codec = new ToolCodec({ fdm: functionDeclarationMapWithArgs });
     const successful = Function.Response.Successful.of({
         id: 'call_1',
@@ -144,7 +142,7 @@ test('Google tool codec rejects empty successful function response parts', () =>
         parts: [],
     });
 
-    assert.throws(() => codec.encodeFunctionResponse(successful), {
+    await assert.rejects(() => codec.encodeFunctionResponse(successful), {
         message: 'Empty function response parts.',
     });
 });

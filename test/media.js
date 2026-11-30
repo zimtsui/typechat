@@ -3,10 +3,8 @@ import test from 'node:test';
 import { MIMEType } from 'node:util';
 import { Media } from '../build/media.js';
 
-const binary = text => new TextEncoder().encode(text).buffer;
-
 test('Media image rejects non-image MIME type', () => {
-    assert.throws(() => new Media.Image(binary('hello'), new MIMEType('text/plain')), {
+    assert.throws(() => new Media.Image(new Blob(['hello']), new MIMEType('text/plain')), {
         message: 'Major MIME type of image must be `image`.',
     });
 });
@@ -45,7 +43,10 @@ test('Media text quotes as verbatim quotation', () => {
     assert.strictEqual(media.quote().trim(), '<typechat:quotation mime-type="text/plain"><![CDATA[hello]]></typechat:quotation>');
 });
 
-test('Media binary payloads stringify as base64', () => {
-    assert.strictEqual(String(new Media.Image(binary('hello'), new MIMEType('image/png'))), 'aGVsbG8=');
-    assert.strictEqual(String(new Media.Pdf(binary('pdf'))), 'cGRm');
+test('Media binary payloads encode as base64', async () => {
+    const image = new Media.Image(new Blob([Uint8Array.of(0, 128, 255)]), new MIMEType('image/png'));
+    const pdf = new Media.Pdf(new Blob(['pdf']));
+
+    assert.strictEqual(await image.toBase64(), 'AID/');
+    assert.strictEqual(await pdf.toBase64(), 'cGRm');
 });

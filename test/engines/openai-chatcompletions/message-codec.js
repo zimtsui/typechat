@@ -10,8 +10,6 @@ import { ToolCodec } from '../../../build/engines/openai-chatcompletions/tool-co
 import { MessageCodec } from '../../../build/engines/openai-chatcompletions/message-codec.js';
 import { functionDeclarationMap } from '../../helpers.js';
 
-const binary = text => new TextEncoder().encode(text).buffer;
-
 function makeCodec() {
     const toolCodec = new ToolCodec({ fdm: functionDeclarationMap });
     return new MessageCodec({
@@ -23,7 +21,7 @@ function makeCodec() {
 test('OpenAI chat completions codec rejects media user message', () => {
     const messageCodec = makeCodec();
     const userMessage = new Message.Input([
-        new Media.Image(binary('hello'), new MIMEType('image/png')),
+        new Media.Image(new Blob(['hello']), new MIMEType('image/png')),
     ]);
 
     assert.throws(() => messageCodec.encodeInputMessage(userMessage), {

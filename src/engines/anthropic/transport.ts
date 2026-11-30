@@ -43,14 +43,17 @@ export class Transport<
         this.billing = options.billing;
     }
 
-    protected makeParams(
+    protected async makeParams(
         session: Engine.Session.From<fdm>,
-    ): Anthropic.MessageCreateParamsStreaming {
+    ): Promise<Anthropic.MessageCreateParamsStreaming> {
         const tools = this.toolCodec.encodeFunctionDeclarationMap();
+        const messages: Anthropic.MessageParam[] = [];
+        for (const chatMessage of session.chatMessages)
+            messages.push(await this.messageCodec.encodeChatMessage(chatMessage));
         return {
             model: this.inferenceParams.model,
             stream: true,
-            messages: session.chatMessages.map(chatMessage => this.messageCodec.encodeChatMessage(chatMessage)),
+            messages,
             system: session.developerMessage && this.messageCodec.encodeDeveloperMessage(session.developerMessage),
             tools: tools.length ? tools : undefined,
             tool_choice: tools.length ? ToolChoiceCodec.encode(this.toolChoice, this.inferenceParams.parallelToolCall) : undefined,
@@ -66,7 +69,7 @@ export class Transport<
     ): Promise<Engine.Message.Output.From<fdm>> {
         await this.throttle.requests(wfctx);
 
-        const params = this.makeParams(session);
+        const params = await this.makeParams(session);
         loggers.message.debug(params);
 
         let response: Anthropic.Message | null = null;

@@ -6,6 +6,9 @@ import { Text } from '../../text.ts';
 import { Media } from '../../media.ts';
 
 
+type FunctionResponsePart = Anthropic.TextBlockParam | Anthropic.ImageBlockParam | Anthropic.DocumentBlockParam;
+
+
 export class ToolCodec<in out fdm extends Function.Decl.Map.Proto> {
     protected fdm: fdm;
     protected rawfds: Anthropic.Tool[];
@@ -34,17 +37,20 @@ export class ToolCodec<in out fdm extends Function.Decl.Map.Proto> {
         } as Function.Call.Options.From<fdm>);
     }
 
-    public encodeFunctionResponse(
+    public async encodeFunctionResponse(
         fr: Function.Response.From<fdm>,
-    ): Anthropic.ToolResultBlockParam {
+    ): Promise<Anthropic.ToolResultBlockParam> {
         if (fr.id) {} else throw new Error();
-        if (fr instanceof Function.Response.Successful)
+        if (fr instanceof Function.Response.Successful) {
+            const content: FunctionResponsePart[] = [];
+            for (const part of fr.parts)
+                content.push(await this.encodeFunctionResponsePart(part));
             return {
                 type: 'tool_result',
                 tool_use_id: fr.id,
-                content: fr.parts.map(part => this.encodeFunctionResponsePart(part)),
+                content,
             };
-        else if (fr instanceof Function.Response.Failed)
+        } else if (fr instanceof Function.Response.Failed)
             return {
                 type: 'tool_result',
                 tool_use_id: fr.id,
@@ -53,7 +59,7 @@ export class ToolCodec<in out fdm extends Function.Decl.Map.Proto> {
         else throw new Error();
     }
 
-    public encodeFunctionResponsePart(part: Function.Response.Successful.Part): Anthropic.TextBlockParam | Anthropic.ImageBlockParam | Anthropic.DocumentBlockParam {
+    public async encodeFunctionResponsePart(part: Function.Response.Successful.Part): Promise<FunctionResponsePart> {
         if (part instanceof Text)
             return {
                 type: 'text',
@@ -69,8 +75,8 @@ export class ToolCodec<in out fdm extends Function.Decl.Map.Proto> {
                 type: 'image',
                 source: {
                     type: 'base64',
-                    data: String(part),
-                    media_type: String(part.mimeType.essence) as Anthropic.Base64ImageSource['media_type'],
+                    data: await part.toBase64(),
+                    media_type: part.mimeType.essence as Anthropic.Base64ImageSource['media_type'],
                 },
             };
         else if (part instanceof Media.Pdf)
@@ -78,8 +84,8 @@ export class ToolCodec<in out fdm extends Function.Decl.Map.Proto> {
                 type: 'document',
                 source: {
                     type: 'base64',
-                    data: String(part),
-                    media_type: 'application/pdf',
+                    data: await part.toBase64(),
+                    media_type: part.mimeType.essence as Anthropic.Base64PDFSource['media_type'],
                 },
             };
         else throw new Error('Unsupported function response part.', { cause: part });

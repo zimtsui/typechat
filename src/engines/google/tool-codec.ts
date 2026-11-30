@@ -53,9 +53,9 @@ export class ToolCodec<in out fdm extends Function.Decl.Map.Proto> {
         } as Function.Call.Options.From<fdm>);
     }
 
-    public encodeFunctionResponse(
+    public async encodeFunctionResponse(
         fr: Function.Response.From<fdm>,
-    ): Google.Part {
+    ): Promise<Google.Part> {
         if (fr instanceof Function.Response.Successful) {
             if (fr.parts.length === 1)
                 if (fr.parts[0]! instanceof Text) {
@@ -75,8 +75,8 @@ export class ToolCodec<in out fdm extends Function.Decl.Map.Proto> {
                             id: fr.id, name: fr.name,
                             parts: [{
                                 inlineData: {
-                                    data: String(media),
-                                    mimeType: String(media.mimeType.essence),
+                                    data: await media.toBase64(),
+                                    mimeType: media.mimeType.essence,
                                     displayName: 'media',
                                 },
                             }],

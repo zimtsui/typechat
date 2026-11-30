@@ -9,8 +9,6 @@ import { ToolCodec } from '../../../build/engines/google/tool-codec.js';
 import { MessageCodec } from '../../../build/engines/google/message-codec.js';
 import { functionDeclarationMap } from '../../helpers.js';
 
-const binary = text => new TextEncoder().encode(text).buffer;
-
 function makeCodec() {
     const toolCodec = new ToolCodec({ fdm: functionDeclarationMap });
     return new MessageCodec({
@@ -19,13 +17,13 @@ function makeCodec() {
     });
 }
 
-test('Google codec encodes PDF user message', () => {
+test('Google codec encodes PDF user message', async () => {
     const messageCodec = makeCodec();
     const userMessage = new Message.Input([
-        new Media.Pdf(binary('pdf')),
+        new Media.Pdf(new Blob(['pdf'])),
     ]);
 
-    const encoded = messageCodec.encodeInputMessage(userMessage);
+    const encoded = await messageCodec.encodeInputMessage(userMessage);
 
     assert.strictEqual(encoded.role, 'user');
     assert.deepStrictEqual(encoded.parts, [{
@@ -39,13 +37,13 @@ test('Google codec encodes PDF user message', () => {
     }]);
 });
 
-test('Google codec encodes image user message with MIME essence', () => {
+test('Google codec encodes image user message with MIME essence', async () => {
     const messageCodec = makeCodec();
     const userMessage = new Message.Input([
-        new Media.Image(binary('png'), new MIMEType('image/png;charset=utf-8')),
+        new Media.Image(new Blob(['png']), new MIMEType('image/png;charset=utf-8')),
     ]);
 
-    const encoded = messageCodec.encodeInputMessage(userMessage);
+    const encoded = await messageCodec.encodeInputMessage(userMessage);
 
     assert.strictEqual(encoded.role, 'user');
     assert.deepStrictEqual(encoded.parts, [{
@@ -59,13 +57,13 @@ test('Google codec encodes image user message with MIME essence', () => {
     }]);
 });
 
-test('Google codec encodes text media as quoted text', () => {
+test('Google codec encodes text media as quoted text', async () => {
     const messageCodec = makeCodec();
     const userMessage = new Message.Input([
         new Media.Text('hello', new MIMEType('text/plain')),
     ]);
 
-    const encoded = messageCodec.encodeInputMessage(userMessage);
+    const encoded = await messageCodec.encodeInputMessage(userMessage);
 
     assert.strictEqual(encoded.role, 'user');
     assert.deepStrictEqual(encoded.parts, [{

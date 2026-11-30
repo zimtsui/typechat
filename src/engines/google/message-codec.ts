@@ -27,15 +27,18 @@ export class MessageCodec<
         throw new Error('Only native output message allowed.', { cause: outm });
     }
 
-    public encodeChatMessages(
+    public async encodeChatMessages(
         chatMessages: Engine.Session.ChatMessage.From<fdm>[],
-    ): Google.Content[] {
-        return chatMessages.map(chatMessage => this.encodeChatMessage(chatMessage));
+    ): Promise<Google.Content[]> {
+        const contents: Google.Content[] = [];
+        for (const chatMessage of chatMessages)
+            contents.push(await this.encodeChatMessage(chatMessage));
+        return contents;
     }
 
-    public encodeChatMessage(
+    public async encodeChatMessage(
         chatMessage: Engine.Session.ChatMessage.From<fdm>,
-    ): Google.Content {
+    ): Promise<Google.Content> {
         if (chatMessage instanceof Engine.Message.Input) {
             const inm = chatMessage as Engine.Message.Input.From<fdm>;
             return this.encodeInputMessage(inm);
@@ -46,9 +49,9 @@ export class MessageCodec<
         else throw new Error();
     }
 
-    public encodeInputMessage(
+    public async encodeInputMessage(
         inm: Engine.Message.Input.From<fdm>,
-    ): Google.Content {
+    ): Promise<Google.Content> {
         if (this.cacheInputMessages.has(inm)) return this.cacheInputMessages.get(inm)!;
         this.messageValidator.validateInputMessage(inm);
         const apiParts: Google.PartUnion[] = [];
@@ -57,19 +60,19 @@ export class MessageCodec<
                 apiParts.push(Google.createPartFromText(part.raw));
             else if (part instanceof Function.Response) {
                 const fr = part as Function.Response.From<fdm>;
-                apiParts.push(this.toolCodec.encodeFunctionResponse(fr));
+                apiParts.push(await this.toolCodec.encodeFunctionResponse(fr));
             }
             else if (part instanceof Media.Pdf)
                 apiParts.push(
                     Google.createPartFromBase64(
-                        String(part), part.mimeType.essence,
+                        await part.toBase64(), part.mimeType.essence,
                         Google.PartMediaResolutionLevel.MEDIA_RESOLUTION_MEDIUM,
                     ),
                 );
             else if (part instanceof Media.Image)
                 apiParts.push(
                     Google.createPartFromBase64(
-                        String(part), part.mimeType.essence,
+                        await part.toBase64(), part.mimeType.essence,
                         Google.PartMediaResolutionLevel.MEDIA_RESOLUTION_HIGH,
                     ),
                 );

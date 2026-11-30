@@ -2,8 +2,8 @@ import { Engine } from '../../engine.ts';
 import { Function } from '../../function.ts';
 import OpenAI from 'openai';
 import type { ToolCodec } from './tool-codec.ts';
-import { Media } from '../../media.ts';
 import { Text } from '../../text.ts';
+import { encodeInputContent } from './input-content.ts';
 
 export class MessageCodec<
     in out fdm extends Function.Decl.Map.Proto,
@@ -43,34 +43,9 @@ export class MessageCodec<
         return outm;
     }
 
-    public encodeDeveloperAndInputMessagePart(part: Text | Media): OpenAI.Responses.ResponseInputContent {
-        if (part instanceof Text)
-            return {
-                type: 'input_text',
-                text: part.raw,
-            };
-        else if (part instanceof Media.Text)
-            return {
-                type: 'input_text',
-                text: part.quote(),
-            };
-        else if (part instanceof Media.Image)
-            return {
-                type: 'input_image',
-                image_url: `data:${part.mimeType.essence};base64,${part}`,
-                detail: 'high',
-            };
-        else if (part instanceof Media.Pdf)
-            return {
-                type: 'input_file',
-                file_data: `data:${part.mimeType.essence};base64,${part}`,
-            };
-        else throw new Error('Unsupported developer or input message part.', { cause: part });
-    }
-
-    public encodeInputMessage(
+    public async encodeInputMessage(
         inm: Engine.Message.Input.From<fdm>,
-    ): OpenAI.Responses.ResponseInput {
+    ): Promise<OpenAI.Responses.ResponseInput> {
         if (this.cacheInputMessages.has(inm)) return this.cacheInputMessages.get(inm)!;
         this.messageValidator.validateInputMessage(inm);
         const responseInput: OpenAI.Responses.ResponseInput = [];
@@ -78,9 +53,9 @@ export class MessageCodec<
         for (const part of inm.parts)
             if (part instanceof Function.Response) {
                 const fr = part as Function.Response.From<fdm>;
-                responseInput.push(this.toolCodec.encodeFunctionResponse(fr));
+                responseInput.push(await this.toolCodec.encodeFunctionResponse(fr));
             } else
-                content.push(this.encodeDeveloperAndInputMessagePart(part));
+                content.push(await encodeInputContent(part));
         if (content.length) responseInput.push({
             type: 'message',
             role: 'user',
@@ -97,11 +72,11 @@ export class MessageCodec<
         throw new Error('Only native output message allowed.', { cause: outm });
     }
 
-    public encodeDeveloperMessage(devm: Engine.Message.Developer): OpenAI.Responses.ResponseInputItem.Message {
+    public async encodeDeveloperMessage(devm: Engine.Message.Developer): Promise<OpenAI.Responses.ResponseInputItem.Message> {
         if (this.cacheDeveloperMessages.has(devm)) return this.cacheDeveloperMessages.get(devm)!;
         const content: OpenAI.Responses.ResponseInputContent[] = [];
         for (const part of devm.parts)
-            content.push(this.encodeDeveloperAndInputMessagePart(part));
+            content.push(await encodeInputContent(part));
         const raw: OpenAI.Responses.ResponseInputItem.Message = {
             type: 'message',
             role: 'developer',
@@ -111,12 +86,12 @@ export class MessageCodec<
         return raw;
     }
 
-    public encodeChatMessage(
+    public async encodeChatMessage(
         chatMessage: Engine.Session.ChatMessage.From<fdm>,
-    ): OpenAI.Responses.ResponseInput {
+    ): Promise<OpenAI.Responses.ResponseInput> {
         if (chatMessage instanceof Engine.Message.Input) {
             const inm = chatMessage as Engine.Message.Input.From<fdm>;
-            return this.encodeInputMessage(inm);
+            return await this.encodeInputMessage(inm);
         } else if (chatMessage instanceof Engine.Message.Output) {
             const outm = chatMessage as Engine.Message.Output.From<fdm>;
             return this.encodeOutputMessage(outm);

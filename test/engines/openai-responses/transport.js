@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { MIMEType } from 'node:util';
 import { Engine } from '../../../build/engine.js';
 import { Message } from '../../../build/engine/message.js';
+import { Media } from '../../../build/media.js';
 import { Text } from '../../../build/text.js';
 import { ToolChoice } from '../../../build/tool-choice.js';
 import { ToolCodec } from '../../../build/engines/openai-responses/tool-codec.js';
@@ -36,15 +38,16 @@ function makeTransport(parallelToolCall) {
     });
 }
 
-test('OpenAI Responses transport puts a non-empty developer message first in input', () => {
+test('OpenAI Responses transport puts a non-empty developer message first in input', async () => {
     const transport = makeTransport(true);
     const chatMessages = [new Message.Input([new Text('Hello.\n')])];
     const developerMessage = new Message.Developer([
         new Text('Keep this. \n'),
+        new Media.Image(new Blob(['png']), new MIMEType('image/png')),
         new Text('\nAnd this.\n'),
     ]);
 
-    const params = transport.makeParams({ developerMessage, chatMessages });
+    const params = await transport.makeParams({ developerMessage, chatMessages });
 
     assert.deepStrictEqual(params.input, [
         {
@@ -52,6 +55,7 @@ test('OpenAI Responses transport puts a non-empty developer message first in inp
             role: 'developer',
             content: [
                 { type: 'input_text', text: 'Keep this. \n' },
+                { type: 'input_image', image_url: 'data:image/png;base64,cG5n', detail: 'high' },
                 { type: 'input_text', text: '\nAnd this.\n' },
             ],
         },
@@ -63,12 +67,12 @@ test('OpenAI Responses transport puts a non-empty developer message first in inp
     ]);
     assert.strictEqual(Object.hasOwn(params, 'instructions'), false);
 
-    const paramsWithoutDeveloperMessage = transport.makeParams({ chatMessages });
+    const paramsWithoutDeveloperMessage = await transport.makeParams({ chatMessages });
 
     assert.deepStrictEqual(paramsWithoutDeveloperMessage.input, params.input.slice(1));
     assert.strictEqual(Object.hasOwn(paramsWithoutDeveloperMessage, 'instructions'), false);
 
-    const paramsWithEmptyDeveloperMessage = transport.makeParams({
+    const paramsWithEmptyDeveloperMessage = await transport.makeParams({
         developerMessage: new Message.Developer([]),
         chatMessages,
     });
@@ -77,7 +81,7 @@ test('OpenAI Responses transport puts a non-empty developer message first in inp
     assert.strictEqual(Object.hasOwn(paramsWithEmptyDeveloperMessage, 'instructions'), false);
 });
 
-test('OpenAI Responses transport reads parallelToolCall from inference params', () => {
+test('OpenAI Responses transport reads parallelToolCall from inference params', async () => {
     const transport = makeTransport(true);
     const session = {
         chatMessages: [new Message.Input([
@@ -85,14 +89,14 @@ test('OpenAI Responses transport reads parallelToolCall from inference params', 
         ])],
     };
 
-    const params = transport.makeParams(session);
+    const params = await transport.makeParams(session);
 
     assert.strictEqual(params.parallel_tool_calls, true);
     assert.deepStrictEqual(params.include, ['reasoning.encrypted_content']);
     assert.strictEqual(params.tools.some(tool => tool.type === 'apply_patch'), false);
 });
 
-test('OpenAI Responses transport reads disabled parallelToolCall from inferenceParams', () => {
+test('OpenAI Responses transport reads disabled parallelToolCall from inferenceParams', async () => {
     const transport = makeTransport(false);
     const session = {
         chatMessages: [new Message.Input([
@@ -100,7 +104,7 @@ test('OpenAI Responses transport reads disabled parallelToolCall from inferenceP
         ])],
     };
 
-    const params = transport.makeParams(session);
+    const params = await transport.makeParams(session);
 
     assert.strictEqual(params.parallel_tool_calls, false);
     assert.strictEqual(params.stream, true);

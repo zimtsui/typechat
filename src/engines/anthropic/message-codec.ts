@@ -19,9 +19,9 @@ export class MessageCodec<
         this.messageValidator = options.messageValidator;
     }
 
-    public encodeInputMessage(
+    public async encodeInputMessage(
         inm: Engine.Message.Input.From<fdm>,
-    ): Anthropic.ContentBlockParam[] {
+    ): Promise<Anthropic.ContentBlockParam[]> {
         if (this.cacheInputMessages.has(inm)) return this.cacheInputMessages.get(inm)!;
         this.messageValidator.validateInputMessage(inm);
         const blocks: Anthropic.ContentBlockParam[] = [];
@@ -33,7 +33,7 @@ export class MessageCodec<
                 });
             else if (part instanceof Function.Response) {
                 const fr = part as Function.Response.From<fdm>;
-                blocks.push(this.toolCodec.encodeFunctionResponse(fr));
+                blocks.push(await this.toolCodec.encodeFunctionResponse(fr));
             } else if (part instanceof Media.Text)
                 blocks.push({
                     type: 'text',
@@ -60,12 +60,12 @@ export class MessageCodec<
         return raw;
     }
 
-    public encodeChatMessage(
+    public async encodeChatMessage(
         chatMessage: Engine.Session.ChatMessage.From<fdm>,
-    ): Anthropic.MessageParam {
+    ): Promise<Anthropic.MessageParam> {
         if (chatMessage instanceof Engine.Message.Input) {
             const inm = chatMessage as Engine.Message.Input.From<fdm>;
-            return { role: 'user', content: this.encodeInputMessage(inm) };
+            return { role: 'user', content: await this.encodeInputMessage(inm) };
         } else if (chatMessage instanceof Engine.Message.Output) {
             const outm = chatMessage as Engine.Message.Output.From<fdm>;
             return { role: 'assistant', content: this.encodeOutputMessage(outm) };

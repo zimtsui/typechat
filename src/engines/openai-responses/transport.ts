@@ -43,12 +43,16 @@ export class Transport<
         this.billing = options.billing;
     }
 
-    protected makeParams(
+    protected async makeParams(
         session: Engine.Session.From<fdm>,
-    ): OpenAI.Responses.ResponseCreateParamsStreaming {
+    ): Promise<OpenAI.Responses.ResponseCreateParamsStreaming> {
         const tools: OpenAI.Responses.Tool[] = this.toolCodec.encodeFunctionDeclarationMap();
-        const input = session.chatMessages.flatMap(chatMessage => this.messageCodec.encodeChatMessage(chatMessage));
-        if (session.developerMessage?.parts.length) input.unshift(this.messageCodec.encodeDeveloperMessage(session.developerMessage));
+        const input: OpenAI.Responses.ResponseInputItem[] = [];
+        for (const chatMessage of session.chatMessages) {
+            const inputItems = await this.messageCodec.encodeChatMessage(chatMessage);
+            input.push(...inputItems);
+        }
+        if (session.developerMessage?.parts.length) input.unshift(await this.messageCodec.encodeDeveloperMessage(session.developerMessage));
         return {
             model: this.inferenceParams.model,
             include: ['reasoning.encrypted_content'],
@@ -81,7 +85,7 @@ export class Transport<
     ): Promise<Engine.Message.Output.From<fdm>> {
         await this.throttle.requests(wfctx);
 
-        const params = this.makeParams(session);
+        const params = await this.makeParams(session);
         loggers.message.debug(params);
 
         let response: OpenAI.Responses.Response | null = null;

@@ -3,8 +3,7 @@ import { Function } from '../../function.ts';
 import { Parse, ParseError } from 'typebox/schema';
 import { addAdditionalProperties } from '../../function/parameters.ts';
 import { Engine } from '../../engine.ts';
-import { Media } from '../../media.ts';
-import { Text } from '../../text.ts';
+import { encodeInputContent } from './input-content.ts';
 
 
 
@@ -19,42 +18,20 @@ export class ToolCodec<
         this.rawfds = fdentries.map(fdentry => ToolCodec.encodeFunctionDeclarationEntry(fdentry));
     }
 
-    public encodeFunctionResponsePart(part: Text | Media): OpenAI.Responses.ResponseFunctionCallOutputItem {
-        if (part instanceof Text)
-            return {
-                type: 'input_text',
-                text: part.raw,
-            };
-        else if (part instanceof Media.Text)
-            return {
-                type: 'input_text',
-                text: part.quote(),
-            };
-        else if (part instanceof Media.Image)
-            return {
-                type: 'input_image',
-                image_url: `data:${part.mimeType.essence};base64,${part}`,
-                detail: 'high',
-            };
-        else if (part instanceof Media.Pdf)
-            return {
-                type: 'input_file',
-                file_data: `data:${part.mimeType.essence};base64,${part}`,
-            };
-        else throw new Error();
-    }
-
-    public encodeFunctionResponse(
+    public async encodeFunctionResponse(
         fr: Function.Response.From<fdm>,
-    ): OpenAI.Responses.ResponseInputItem.FunctionCallOutput {
+    ): Promise<OpenAI.Responses.ResponseInputItem.FunctionCallOutput> {
         if (fr.id) {} else throw new Error();
-        if (fr instanceof Function.Response.Successful)
+        if (fr instanceof Function.Response.Successful) {
+            const output: OpenAI.Responses.ResponseInputContent[] = [];
+            for (const part of fr.parts)
+                output.push(await encodeInputContent(part));
             return {
                 type: 'function_call_output',
                 call_id: fr.id,
-                output: fr.parts.map(part => this.encodeFunctionResponsePart(part)),
+                output,
             };
-        else if (fr instanceof Function.Response.Failed)
+        } else if (fr instanceof Function.Response.Failed)
             return {
                 type: 'function_call_output',
                 call_id: fr.id,

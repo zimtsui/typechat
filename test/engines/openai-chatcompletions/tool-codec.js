@@ -8,8 +8,6 @@ import { Text } from '../../../build/text.js';
 import { ToolCodec } from '../../../build/engines/openai-chatcompletions/tool-codec.js';
 import { functionDeclarationMapWithArgs } from '../../helpers.js';
 
-const binary = text => new TextEncoder().encode(text).buffer;
-
 test('OpenAI Chat Completions tool codec encodes function declarations', () => {
     const codec = new ToolCodec({ fdm: functionDeclarationMapWithArgs });
 
@@ -125,7 +123,7 @@ test('OpenAI Chat Completions tool codec encodes function responses and requires
     assert.throws(() => codec.encodeFunctionResponse(Function.Response.Successful.of({
         id: 'call_5',
         name: 'echo',
-        parts: [new Media.Image(binary('hello'), new MIMEType('image/png'))],
+        parts: [new Media.Image(new Blob(['hello']), new MIMEType('image/png'))],
     })), {
         message: 'Unsupported function response part.',
     });
