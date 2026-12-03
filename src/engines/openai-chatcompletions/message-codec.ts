@@ -81,7 +81,7 @@ export class MessageCodec<
         outm: Engine.Message.Output.From<fdm>,
     ): OpenAI.ChatCompletionAssistantMessageParam {
         if (this.cacheOutputMessages.has(outm)) return this.cacheOutputMessages.get(outm)!;
-        throw new Error('Only native output message allowed.', { cause: outm });
+        else throw new Error('Only native output message allowed.', { cause: outm });
     }
 
     public encodeChatMessage(

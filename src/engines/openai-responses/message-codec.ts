@@ -69,7 +69,7 @@ export class MessageCodec<
         outm: Engine.Message.Output.From<fdm>,
     ): OpenAI.Responses.ResponseInput {
         if (this.cacheOutputMessages.has(outm)) return this.cacheOutputMessages.get(outm)!;
-        throw new Error('Only native output message allowed.', { cause: outm });
+        else throw new Error('Only native output message allowed.', { cause: outm });
     }
 
     public async encodeDeveloperMessage(devm: Engine.Message.Developer): Promise<OpenAI.Responses.ResponseInputItem.Message> {
