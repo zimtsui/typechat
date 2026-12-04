@@ -28,12 +28,10 @@
     "@zimtsui/node-utilities": "^0.0.12",
     "handlebars": "^4.7.8",
     "openai": "^7.23.0",
-    "strings-to-regex": "^1.3.0",
     "undici": "^8.1.0"
   },
   "peerDependencies": {
-    "@types/whatwg-mimetype": "^5.0.0",
-    "@zimtsui/typelemetry": "^0.0.54",
+    "@zimtsui/typelemetry": "^0.0.55",
     "@zimtsui/typelocks": "^0.0.33",
     "typebox": "^1.1.31"
   },
